@@ -1,6 +1,12 @@
 import { relative, sep } from 'node:path';
 import { pagesBaseUrl, releasePackages, repositoryMetadata } from './github.js';
 import { ensureLandingPage, within, writeJson } from './site.js';
+import { versionOrder } from './nuget.js';
+
+export function minimumHostVersion(size, configuredMinimum) {
+    const minimum = configuredMinimum || '3.0.0';
+    return size > 128 * 1024 * 1024 && versionOrder(minimum, '3.0.1') < 0 ? '3.0.1' : minimum;
+}
 
 export async function generateFeed(options) {
     const repo = await repositoryMetadata(options.github, options.repository);
@@ -20,6 +26,10 @@ export async function generateFeed(options) {
     const base = new URL(location ? location + '/' : './', rootUrl).href;
     const releases = await releasePackages(options.github, repo, packageId);
     if (!releases.length) throw new Error('No published release assets found for ' + packageId);
+    if (options.maxHostVersion && releases.some(release =>
+        versionOrder(options.maxHostVersion, minimumHostVersion(release.size, options.minHostVersion)) < 0)) {
+        throw new Error('The maximum host version cannot install every published package.');
+    }
     const latest = releases.findLast(release => !release.version.includes('-')) ?? releases.at(-1);
     const registrationPath = 'registration/' + packageId.toLowerCase() + '/';
     const registrationUrl = base + registrationPath + 'index.json';
@@ -50,7 +60,7 @@ export async function generateFeed(options) {
             id: packageId, projectUrl: repo.html_url, displayName: options.displayName || latest.title || packageId,
             summary: latest.description || repo.description, license: latest.license,
             releases: releases.map(release => ({
-                version: release.version, minHostVersion: options.minHostVersion || '3.0.0',
+                version: release.version, minHostVersion: minimumHostVersion(release.size, options.minHostVersion),
                 maxHostVersion: options.maxHostVersion || undefined,
             })),
         }],
