@@ -48,7 +48,7 @@ jobs:
           ref: ${{ github.event.repository.default_branch }}
           persist-credentials: false
       # Pin the action implementation independently from the reusable workflow ref.
-      - uses: SkyCD/marketplace-feed-action@13f640c1d63b2700b1d3fbe5b47ce1170421bf3a
+      - uses: SkyCD/marketplace-feed-action@85e096ecda6a87bdf5e7bf5b0917b0f508b8c23f
         with:
           base-url: ${{ inputs.base-url }}
           site-directory: ${{ inputs.site-directory }}
