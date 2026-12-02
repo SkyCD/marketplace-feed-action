@@ -36,6 +36,8 @@ Set `publish: false` to upload the generated site as a workflow artifact. In eit
 
 Optional inputs include `package-id` (defaults to the repository name), `display-name`, `min-host-version` (defaults to `3.0.0`), and `max-host-version`. The action runs on the built-in Node.js 24 runtime. It uses unzip on Linux and macOS and tar.exe on Windows.
 
+Release assets may be up to 320 MiB compressed and 640 MiB expanded, with no individual file above 128 MiB. Each asset over the previous host's 128 MiB compressed or 288 MiB expanded limit requires SkyCD 3.0.1 or later, unless a higher minimum was configured; older releases keep their configured minimum. A configured maximum below the resulting minimum is rejected.
+
 Run `npm ci`, `npm test`, and `npm run build` to verify the generator and refresh the bundle.
 
 ## Repository layout

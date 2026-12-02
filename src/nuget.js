@@ -3,9 +3,38 @@ import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { DOMParser } from '@xmldom/xmldom';
+import yauzl from 'yauzl';
 
 // Match the SkyCD installer download limit for packages with bundled native codecs.
-const maxPackageSize = 128 * 1024 * 1024;
+const maxPackageSize = 320 * 1024 * 1024;
+const maxEntrySize = 128 * 1024 * 1024;
+const maxExpandedSize = 640 * 1024 * 1024;
+
+export function expandedPackageSize(data) {
+    return new Promise((resolve, reject) => {
+        yauzl.fromBuffer(data, { lazyEntries: true }, (error, zip) => {
+            if (error) return reject(error);
+            if (zip.entryCount > 4096) {
+                zip.close();
+                return reject(new Error('Package exceeds marketplace entry limit.'));
+            }
+            let total = 0;
+            zip.on('error', reject);
+            zip.on('entry', entry => {
+                if (!entry.fileName.endsWith('/')) {
+                    total += entry.uncompressedSize;
+                    if (entry.uncompressedSize > maxEntrySize || total > maxExpandedSize) {
+                        zip.close();
+                        return reject(new Error('Package exceeds marketplace extraction limit.'));
+                    }
+                }
+                zip.readEntry();
+            });
+            zip.on('end', () => resolve(total));
+            zip.readEntry();
+        });
+    });
+}
 
 export function versionOrder(left, right) {
     const [leftCore, ...leftSuffix] = left.split('-');
@@ -45,11 +74,21 @@ function dependencies(metadata) {
 }
 
 export async function readPackage(asset, packageId, version) {
-    if (asset.size > maxPackageSize) throw new Error('Package exceeds marketplace size limit: ' + asset.name);
-    const response = await fetch(asset.browser_download_url, { signal: AbortSignal.timeout(30_000) });
+    if (!Number.isSafeInteger(asset.size) || asset.size < 0 || asset.size > maxPackageSize) {
+        throw new Error('Package exceeds marketplace size limit: ' + asset.name);
+    }
+    const response = await fetch(asset.browser_download_url, { signal: AbortSignal.timeout(300_000) });
     if (!response.ok) throw new Error('Package download failed: ' + asset.name);
-    const data = Buffer.from(await response.arrayBuffer());
+    const chunks = [];
+    let length = 0;
+    for await (const chunk of response.body ?? []) {
+        length += chunk.length;
+        if (length > asset.size) throw new Error('Unexpected package size: ' + asset.name);
+        chunks.push(chunk);
+    }
+    const data = Buffer.concat(chunks, length);
     if (data.length !== asset.size) throw new Error('Unexpected package size: ' + asset.name);
+    const expandedSize = await expandedPackageSize(data);
 
     const scratch = mkdtempSync(join(tmpdir(), 'marketplace-feed-'));
     try {
@@ -65,7 +104,7 @@ export async function readPackage(asset, packageId, version) {
             throw new Error('Package identity does not match release: ' + asset.name);
         }
         return {
-            version, content: asset.browser_download_url,
+            version, content: asset.browser_download_url, size: asset.size, expandedSize,
             title: field('title'), description: field('description'), license: field('license'),
             dependencyGroups: dependencies(metadata),
         };
