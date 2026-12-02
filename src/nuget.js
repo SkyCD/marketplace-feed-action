@@ -3,9 +3,38 @@ import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { DOMParser } from '@xmldom/xmldom';
+import yauzl from 'yauzl';
 
 // Match the SkyCD installer download limit for packages with bundled native codecs.
 const maxPackageSize = 320 * 1024 * 1024;
+const maxEntrySize = 128 * 1024 * 1024;
+const maxExpandedSize = 640 * 1024 * 1024;
+
+export function expandedPackageSize(data) {
+    return new Promise((resolve, reject) => {
+        yauzl.fromBuffer(data, { lazyEntries: true }, (error, zip) => {
+            if (error) return reject(error);
+            if (zip.entryCount > 4096) {
+                zip.close();
+                return reject(new Error('Package exceeds marketplace entry limit.'));
+            }
+            let total = 0;
+            zip.on('error', reject);
+            zip.on('entry', entry => {
+                if (!entry.fileName.endsWith('/')) {
+                    total += entry.uncompressedSize;
+                    if (entry.uncompressedSize > maxEntrySize || total > maxExpandedSize) {
+                        zip.close();
+                        return reject(new Error('Package exceeds marketplace extraction limit.'));
+                    }
+                }
+                zip.readEntry();
+            });
+            zip.on('end', () => resolve(total));
+            zip.readEntry();
+        });
+    });
+}
 
 export function versionOrder(left, right) {
     const [leftCore, ...leftSuffix] = left.split('-');
@@ -59,6 +88,7 @@ export async function readPackage(asset, packageId, version) {
     }
     const data = Buffer.concat(chunks, length);
     if (data.length !== asset.size) throw new Error('Unexpected package size: ' + asset.name);
+    const expandedSize = await expandedPackageSize(data);
 
     const scratch = mkdtempSync(join(tmpdir(), 'marketplace-feed-'));
     try {
@@ -74,7 +104,7 @@ export async function readPackage(asset, packageId, version) {
             throw new Error('Package identity does not match release: ' + asset.name);
         }
         return {
-            version, content: asset.browser_download_url, size: asset.size,
+            version, content: asset.browser_download_url, size: asset.size, expandedSize,
             title: field('title'), description: field('description'), license: field('license'),
             dependencyGroups: dependencies(metadata),
         };
