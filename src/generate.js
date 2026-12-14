@@ -9,7 +9,18 @@ export function minimumHostVersion(size, expandedSize, configuredMinimum) {
     return needsLargerLimit && versionOrder(minimum, '3.0.1') < 0 ? '3.0.1' : minimum;
 }
 
+export function releaseMinimumHostVersion(release, options) {
+    const cutoff = options.minHostVersionSince;
+    const configuredMinimum = cutoff && versionOrder(release.version, cutoff) < 0
+        ? undefined : options.minHostVersion;
+    return minimumHostVersion(release.size, release.expandedSize, configuredMinimum);
+}
+
 export async function generateFeed(options) {
+    if (options.minHostVersionSince &&
+        !/^\d+(?:\.\d+){1,3}(?:-[a-zA-Z0-9-]+(?:\.[a-zA-Z0-9-]+)*)?$/.test(options.minHostVersionSince)) {
+        throw new Error('min-host-version-since must be a NuGet package version.');
+    }
     const repo = await repositoryMetadata(options.github, options.repository);
     const packageId = options.packageId || repo.name;
     if (!/^[A-Za-z0-9][A-Za-z0-9._-]*$/.test(packageId)) {
@@ -28,7 +39,7 @@ export async function generateFeed(options) {
     const releases = await releasePackages(options.github, repo, packageId);
     if (!releases.length) throw new Error('No published release assets found for ' + packageId);
     if (options.maxHostVersion && releases.some(release =>
-        versionOrder(options.maxHostVersion, minimumHostVersion(release.size, release.expandedSize, options.minHostVersion)) < 0)) {
+        versionOrder(options.maxHostVersion, releaseMinimumHostVersion(release, options)) < 0)) {
         throw new Error('The maximum host version cannot install every published package.');
     }
     const latest = releases.findLast(release => !release.version.includes('-')) ?? releases.at(-1);
@@ -61,7 +72,7 @@ export async function generateFeed(options) {
             id: packageId, projectUrl: repo.html_url, displayName: options.displayName || latest.title || packageId,
             summary: latest.description || repo.description, license: latest.license,
             releases: releases.map(release => ({
-                version: release.version, minHostVersion: minimumHostVersion(release.size, release.expandedSize, options.minHostVersion),
+                version: release.version, minHostVersion: releaseMinimumHostVersion(release, options),
                 maxHostVersion: options.maxHostVersion || undefined,
             })),
         }],

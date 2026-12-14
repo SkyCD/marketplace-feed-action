@@ -13,6 +13,7 @@ try {
         baseUrl: getInput('base-url'),
         displayName: getInput('display-name'),
         minHostVersion: getInput('min-host-version'),
+        minHostVersionSince: getInput('min-host-version-since'),
         maxHostVersion: getInput('max-host-version'),
     });
 } catch (error) {

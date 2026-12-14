@@ -34,7 +34,7 @@ jobs:
 
 Set `publish: false` to upload the generated site as a workflow artifact. In either mode, `base-url` is an optional override for a site hosted elsewhere or for a repository without Pages enabled. For an existing site build that needs additional steps before deployment, use the JavaScript action instead of the reusable workflow.
 
-Optional inputs include `package-id` (defaults to the repository name), `display-name`, `min-host-version` (defaults to `3.0.0`), and `max-host-version`. The action runs on the built-in Node.js 24 runtime. It uses unzip on Linux and macOS and tar.exe on Windows.
+Optional inputs include `package-id` (defaults to the repository name), `display-name`, `min-host-version` (defaults to `3.0.0`), and `max-host-version`. Set `min-host-version-since` to the first plugin package version that requires the configured minimum. Earlier releases keep the default minimum and existing package-size rules. The action runs on the built-in Node.js 24 runtime. It uses unzip on Linux and macOS and tar.exe on Windows.
 
 Release assets may be up to 320 MiB compressed and 640 MiB expanded, with no individual file above 128 MiB. Each asset over the previous host's 128 MiB compressed or 288 MiB expanded limit requires SkyCD 3.0.1 or later, unless a higher minimum was configured; older releases keep their configured minimum. A configured maximum below the resulting minimum is rejected.
 

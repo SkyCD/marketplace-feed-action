@@ -19,6 +19,9 @@ inputs:
   min-host-version:
     description: Lowest supported SkyCD host version
     default: '3.0.0'
+  min-host-version-since:
+    description: First plugin version that requires min-host-version (older releases default to 3.0.0)
+    default: ''
   max-host-version:
     description: Highest supported SkyCD host version, when applicable
     default: ''
