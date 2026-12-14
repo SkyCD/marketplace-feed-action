@@ -28,6 +28,9 @@ on:
       min-host-version:
         type: string
         default: '3.0.0'
+      min-host-version-since:
+        type: string
+        default: ''
       max-host-version:
         type: string
         default: ''
@@ -56,6 +59,7 @@ jobs:
           package-id: ${{ inputs.package-id }}
           display-name: ${{ inputs.display-name }}
           min-host-version: ${{ inputs.min-host-version }}
+          min-host-version-since: ${{ inputs.min-host-version-since }}
           max-host-version: ${{ inputs.max-host-version }}
       - uses: actions/upload-artifact@v7
         if: '!inputs.publish'
