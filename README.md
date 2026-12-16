@@ -1,3 +1,4 @@
+[![License](https://img.shields.io/github/license/SkyCD/marketplace-feed-action?style=flat-square)](LICENSE)
 # SkyCD Marketplace Feed Action
 
 Generate a NuGet v3 registration-only feed and a SkyCD publisher manifest from published GitHub Release assets named `<PackageId>.<version>.nupkg` on `v<version>` tags. The deployment contains JSON and HTML. Package URLs point to the release attachments.
@@ -51,5 +52,3 @@ Run `npm ci`, `npm test`, and `npm run build` to verify the generator and refres
 - `src/site.js` writes site files and the fallback landing page.
 - 	est/ contains the automated tests.
 - scripts/build.js builds the checked-in runtime bundle under dist/.
-
-The action is licensed under [MIT](LICENSE).
