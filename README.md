@@ -51,4 +51,4 @@ Run `npm ci`, `npm test`, and `npm run build` to verify the generator and refres
 - `src/nuget.js` reads NuGet package metadata and compares versions.
 - `src/site.js` writes site files and the fallback landing page.
 - `test/` contains the automated tests.
-- scripts/build.js builds the checked-in runtime bundle under dist/.
+- `scripts/build.js` builds the checked-in runtime bundle under `dist/`.
