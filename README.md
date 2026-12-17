@@ -50,5 +50,5 @@ Run `npm ci`, `npm test`, and `npm run build` to verify the generator and refres
 - `src/github.js` discovers published release assets through the official `@actions/github` client.
 - `src/nuget.js` reads NuGet package metadata and compares versions.
 - `src/site.js` writes site files and the fallback landing page.
-- 	est/ contains the automated tests.
+- `test/` contains the automated tests.
 - scripts/build.js builds the checked-in runtime bundle under dist/.
