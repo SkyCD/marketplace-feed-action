@@ -4,24 +4,11 @@
 # each category to a severity (Forbidden = CRITICAL, Restricted = HIGH, Reciprocal = MEDIUM,
 # Notice/Unencumbered = LOW, Unknown = UNKNOWN). The gate fails on CRITICAL,HIGH.
 #
-# Each list below REPLACES Trivy's whole default list for that category, so the three lists
-# reproduce Trivy 0.76.2's defaults plus exactly two deltas:
-#   1. LGPL-2.0/2.1/3.0 (both -only and -or-later: an -or-later grant includes the -only
-#      terms) move from Restricted to Reciprocal. SkyCD ships NuGet assemblies as separate,
-#      replaceable DLLs, so unmodified weak-copyleft dependencies are compatible (#925).
-#   2. SSPL-1.0 is added to Forbidden. Trivy has no default category for it, so it would
-#      otherwise land in Unknown and pass the gate silently.
-#
-# Categories NOT listed here (notice, unencumbered) keep Trivy's defaults: permissive licenses
-# (MIT, Apache-2.0, BSD, ISC, Zlib, 0BSD, Unlicense, ...) stay LOW, unknown ids stay UNKNOWN
-# (reported, not failing).
-#
-# Verified against Trivy 0.76.2 with a synthetic CycloneDX SBOM covering ~190 SPDX ids:
-# every id below classifies as stated, and spot-checked defaults outside these lists
-# (AGPL/GPL = fail, MPL/EPL/CDDL = pass, MIT = pass, EUPL = unknown/pass) are unchanged.
-#
-# WHEN TRIVY IS BUMPED, re-sync these lists (review the categories against the new Trivy release):
-# new Trivy versions can add, remove or reclassify ids, which silently changes the gate.
+# This action bundles its npm dependencies into the distributed dist/ output.
+# Retain Trivy's default Restricted treatment of LGPL because bundled JavaScript
+# is not distributed as independently replaceable libraries.
+# SSPL-1.0 is explicitly Forbidden. Unknown licenses remain UNKNOWN.
+# Re-sync these categories when upgrading Trivy 0.76.2.
 license:
   forbidden:
     # Strong copyleft.
@@ -81,6 +68,12 @@ license:
     - CC-BY-SA-2.5
     - CC-BY-SA-3.0
     - CC-BY-SA-4.0
+    - LGPL-2.0-only
+    - LGPL-2.0-or-later
+    - LGPL-2.1-only
+    - LGPL-2.1-or-later
+    - LGPL-3.0-only
+    - LGPL-3.0-or-later
   reciprocal:
     - APSL-1.0
     - APSL-1.1
@@ -96,11 +89,3 @@ license:
     - MPL-1.1
     - MPL-2.0
     - Ruby
-    # DELTA: unmodified weak copyleft passes (see header). An -or-later grant includes the
-    # corresponding -only terms, so both forms are listed.
-    - LGPL-2.0-only
-    - LGPL-2.0-or-later
-    - LGPL-2.1-only
-    - LGPL-2.1-or-later
-    - LGPL-3.0-only
-    - LGPL-3.0-or-later
